@@ -23,6 +23,7 @@ ExeFS patches (`.pchtxt` / `.ips`) and a build script for **Taiko no Tatsujin: R
 - Faster loading & transitions
 - Fixes 2-player drum SE hard panning (centered)
 - Removes the save-data owned-song filter (shows all songs)
+- Forces the network-availability check offline, so boot no longer hangs online — airplane mode not needed
 
 ## Installation
 

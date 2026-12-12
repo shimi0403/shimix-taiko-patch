@@ -80,3 +80,8 @@
 @enabled
 0352A030 20008052C0035FD6
 @stop
+
+// #8 Force Offline Boot Check (nn::nifm::IsNetworkAvailable -> false; no airplane mode needed)
+@enabled
+0184D020 00008052C0035FD6
+@stop

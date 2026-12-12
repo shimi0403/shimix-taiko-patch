@@ -85,10 +85,18 @@ class TestVariantTables(unittest.TestCase):
             patches = bp.build_patches_for_variant(V)  # cave/overlap asserts inside
             self.assertEqual(set(patches), set(bp.build_patches_for_variant(bp.VARIANTS['JP62'])), key)
 
+    def test_force_offline_all_variants(self):
+        # nn::nifm::IsNetworkAvailable PLT stub -> mov w0,#0; ret, per-variant VA
+        # (verified against each build's NSO: Build ID + JUMP_SLOT reloc + PLT scan)
+        want = {'JP62': 0x018439B0, 'JP7': 0x0184D020, 'US7': 0x0184D020, 'ASIA62': 0x018439A0}
+        for key, va in want.items():
+            patches = bp.build_patches_for_variant(bp.VARIANTS[key])['force_offline']
+            self.assertEqual(patches, [(va, bytes.fromhex('00008052C0035FD6'))], key)
+
 
 # Pinned JP62 outputs (regenerate with scripts/build_patches.py --variant JP62).
-JP62_PCHTXT_SHA256 = '1880FB49B3ED1BB01E75D6445C15B5B68D584087FE1E8000ECF5FE822A13EA4A'
-JP62_IPS_SHA256 = '4106F8D78333D57865EAB67DCC2BDA062A814C4B8709E9EF74F5B6CF63D44EFE'
+JP62_PCHTXT_SHA256 = 'B5BC040A713D967B808BC755042F3CB07A833733AE6A7BC6DD3D6A3ED25C6147'
+JP62_IPS_SHA256 = '6E75D28B72460D4206CA6A50774BACE87D92692C409805A47763D6C4F0D2D90B'
 
 
 class TestJP62Regression(unittest.TestCase):

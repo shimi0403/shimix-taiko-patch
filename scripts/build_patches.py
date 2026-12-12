@@ -371,6 +371,14 @@ def build_patches_for_variant(V):
             # TNS2.SongSelectSort$$FilterAvailable: always return true so all cache/TJA songs appear in All Songs & standard genre tabs regardless of existing save data
             (A['filter_ret'], RET_TRUE),
         ],
+        'force_offline': (
+            # PLT stub of nn::nifm::IsNetworkAvailable (imported from SDK module):
+            # return false unconditionally so every Unity/game network-availability
+            # check takes the offline path, exactly as in airplane mode, without
+            # needing airplane mode (Wi-Fi stays on).
+            [(A['nifm_plt'], words_to_bytes([enc_movz32(0, 0), 0xD65F03C0]))]
+            if A.get('nifm_plt') else []
+        ),
     }
 
 # --- Variant address tables ---
@@ -445,6 +453,8 @@ JP62_ADDR = {
     'pan2': 0x01D731D0,
     # Show all songs
     'filter_ret': 0x034CF230,
+    # Force offline: PLT stub of nn::nifm::IsNetworkAvailable (dynsym #292, GOT 0x57FDAD0)
+    'nifm_plt': 0x018439B0,
 }
 
 # JP7 / ASIA62 tables ported from JP62 by normalized pattern matching
@@ -509,6 +519,7 @@ JP7_ADDR = {
     'pan1': 0x02070698,
     'pan2': 0x02070710,
     'filter_ret': 0x0352A030,
+    'nifm_plt': 0x0184D020,  # PLT stub of nn::nifm::IsNetworkAvailable (dynsym #292)
 }
 
 ASIA62_ADDR = {
@@ -570,6 +581,7 @@ ASIA62_ADDR = {
     'pan1': 0x01D70538,
     'pan2': 0x01D705B0,
     'filter_ret': 0x034C68F0,
+    'nifm_plt': 0x018439A0,  # PLT stub of nn::nifm::IsNetworkAvailable (dynsym #292)
 }
 
 # US7 table ported from JP7 by the same method as JP7/ASIA62 above.
@@ -632,6 +644,7 @@ US7_ADDR = {
     'pan1': 0x0203B518,
     'pan2': 0x0203B590,
     'filter_ret': 0x0350D780,
+    'nifm_plt': 0x0184D020,  # PLT stub of nn::nifm::IsNetworkAvailable (dynsym #292)
 }
 
 VARIANTS = {
@@ -667,6 +680,15 @@ def generate_variant(key, V):
     pchtxt_name = f"v{V['version']}-{V['region']}-shimix.pchtxt"
     pchtxt_path = os.path.join(OUT_ROOT, 'switch', 'ipswitch', GAME_DIR_NAME, pchtxt_name)
     ips_path = os.path.join(OUT_ROOT, 'atmosphere', 'exefs_patches', GAME_DIR_NAME, f'{nsobid_full}.ips')
+
+    force_offline_section = ''
+    if patches['force_offline']:
+        force_offline_section = f"""
+// #8 Force Offline Boot Check (nn::nifm::IsNetworkAvailable -> false; no airplane mode needed)
+@enabled
+{fmt_entries(patches['force_offline'])}
+@stop
+"""
 
     pchtxt = f"""@nsobid-{nsobid_short}
 @flag print_values
@@ -720,14 +742,14 @@ def generate_variant(key, V):
 @enabled
 {fmt_entries(patches['show_all_songs'])}
 @stop
-"""
+{force_offline_section}"""
 
     os.makedirs(os.path.dirname(pchtxt_path), exist_ok=True)
     with open(pchtxt_path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(pchtxt)
 
     # --- Generate .ips (IPS32) from @enabled patches ---
-    enabled_keys = ['musicpass', 'bighit', 'skipboot', 'skipreward', 'title_songselect', 'fastload', 'fix_2p_drum_pan', 'show_all_songs']
+    enabled_keys = ['musicpass', 'bighit', 'skipboot', 'skipreward', 'title_songselect', 'fastload', 'fix_2p_drum_pan', 'show_all_songs', 'force_offline']
     ips_records = []
     for k in enabled_keys:
         for va, data in patches[k]:
